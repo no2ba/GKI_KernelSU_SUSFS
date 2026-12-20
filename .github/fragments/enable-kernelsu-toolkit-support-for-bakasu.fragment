@@ -1,1 +1,1 @@
-CONFIG_KSU_TOOLKIT_SUPPORT=y
+# CONFIG_KSU_TOOLKIT_SUPPORT dropped: BakaSU reverted ksu_toolkit support (a1564f6d), so the symbol no longer exists.
