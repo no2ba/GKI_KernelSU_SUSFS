@@ -79,6 +79,23 @@ runs:
           echo "Applying fdinfo.c Android 13 5.15 Fake Patch"
           python3 "${{ github.workspace }}/.github/scripts/susfs_fake_fdinfo.py" fs/notify/fdinfo.c
         fi
+        # SUSFS v2.4.0 (gki-android13-5.15 5060378+) carries trace/hooks
+        # includes as hunk #1 context in fs/namespace.c and fs/proc/task_mmu.c.
+        # Sublevels below 197 lack them, so add them back as context. mm.h
+        # exists on every android13-5.15 tree; blk.h does not, so stub it.
+        if ! grep -q '^#include <trace/hooks/blk.h>$' fs/namespace.c; then
+          echo "Adding trace/hooks/blk.h context to fs/namespace.c"
+          sed -i '/^#include "internal.h"$/a #include <trace/hooks/blk.h>' fs/namespace.c
+          if [ ! -f include/trace/hooks/blk.h ]; then
+            printf '/* Stub: SUSFS hunk context only, no hooks on this sublevel. */\n' \
+              > include/trace/hooks/blk.h
+            echo "  stubbed include/trace/hooks/blk.h"
+          fi
+        fi
+        if ! grep -q '^#include <trace/hooks/mm.h>$' fs/proc/task_mmu.c; then
+          echo "Adding trace/hooks/mm.h context to fs/proc/task_mmu.c"
+          sed -i '/^#include <linux\/pkeys.h>$/a #include <trace/hooks/mm.h>' fs/proc/task_mmu.c
+        fi
         # -ge 197 blocks stay disabled (context removal breaks SUSFS patch context)
 
     - name: Apply Android 14 6.1 Fake Patches
